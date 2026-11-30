@@ -21,8 +21,11 @@ public:
 
     ~NvPairingManager();
 
+    // A non-empty passphrase selects Apollo's one-time password pairing, where
+    // the PIN and passphrase both come from the host's web UI.
     PairState
-    pair(QString appVersion, QString pin, QSslCertificate& serverCert);
+    pair(QString appVersion, QString pin, QSslCertificate& serverCert,
+         QString passphrase = QString());
 
 private:
     QByteArray

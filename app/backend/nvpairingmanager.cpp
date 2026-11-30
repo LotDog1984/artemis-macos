@@ -1,7 +1,11 @@
 #include "nvpairingmanager.h"
 #include "utils.h"
+#include "utils/otpcrypto.h"
 
 #include <stdexcept>
+
+#include <QSysInfo>
+#include <QUrl>
 
 #include <openssl/bio.h>
 #include <openssl/rand.h>
@@ -188,7 +192,8 @@ NvPairingManager::saltPin(const QByteArray& salt, QString pin)
 }
 
 NvPairingManager::PairState
-NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverCert)
+NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverCert,
+                       QString passphrase)
 {
     int serverMajorVersion = NvHTTP::parseQuad(appVersion).at(0);
     qInfo() << "Pairing with server generation:" << serverMajorVersion;
@@ -214,11 +219,26 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
     QByteArray aesKey = QCryptographicHash::hash(saltedPin, hashAlgo).constData();
     aesKey.truncate(16);
 
+    // "roth" is what GFE expects. Apollo shows the name in its client list,
+    // so send our host name when pairing with a one-time password.
+    QString deviceName = "roth";
+    QString otpArgument;
+    if (!passphrase.isEmpty()) {
+        if (!QSysInfo::machineHostName().isEmpty()) {
+            deviceName = QString::fromLatin1(QUrl::toPercentEncoding(QSysInfo::machineHostName()));
+        }
+        otpArgument = "&otpauth=" + OtpCrypto::generateOtpHash(pin, QString(salt.toHex()), passphrase);
+    }
+
+    // With a regular PIN the host holds this request open until the user types
+    // the PIN, so there is no timeout. A one-time password is answered at once.
     QString getCert = m_Http.openConnectionToString(m_Http.m_BaseUrlHttp,
                                                     "pair",
-                                                    "devicename=roth&updateState=1&phrase=getservercert&salt=" +
-                                                    salt.toHex() + "&clientcert=" + IdentityManager::get()->getCertificate().toHex(),
-                                                    0);
+                                                    "devicename=" + deviceName +
+                                                    "&updateState=1&phrase=getservercert&salt=" +
+                                                    QString(salt.toHex()) + "&clientcert=" + QString(IdentityManager::get()->getCertificate().toHex()) +
+                                                    otpArgument,
+                                                    passphrase.isEmpty() ? 0 : REQUEST_TIMEOUT_MS);
     NvHTTP::verifyResponseStatus(getCert);
     if (NvHTTP::getXmlString(getCert, "paired") != "1")
     {

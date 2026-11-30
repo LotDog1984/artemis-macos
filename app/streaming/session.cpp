@@ -534,8 +534,42 @@ Session::getDecoderAvailability(SDL_Window* window,
 void Session::toggleQuickMenu()
 {
     if (m_QuickMenuManager) {
+        // Release the mouse so the menu can be clicked
+        if (!m_QuickMenuManager->isVisible() && m_InputHandler) {
+            m_InputHandler->setCaptureActive(false);
+        }
         m_QuickMenuManager->toggle();
     }
+}
+
+void Session::toggleMouseMode()
+{
+    if (m_InputHandler) {
+        m_InputHandler->toggleMouseMode();
+    }
+}
+
+void Session::attachStreamFeatures()
+{
+    m_ClipboardHttp = new NvHTTP(m_Computer);
+
+    m_ServerCommandManager->setConnection(m_Computer);
+    m_ClipboardManager->setConnection(m_Computer, m_ClipboardHttp);
+    m_QuickMenuManager->setServerCommandManager(m_ServerCommandManager);
+    m_QuickMenuManager->setClipboardManager(m_ClipboardManager);
+
+    // The host only accepts clipboard requests from a client that is streaming
+    m_ClipboardManager->onStreamStarted();
+}
+
+void Session::detachStreamFeatures()
+{
+    m_QuickMenuManager->hide();
+    m_ServerCommandManager->clearConnection();
+    m_ClipboardManager->disconnect();
+
+    delete m_ClipboardHttp;
+    m_ClipboardHttp = nullptr;
 }
 
 bool Session::populateDecoderProperties(SDL_Window* window)
@@ -1022,32 +1056,6 @@ bool Session::initialize()
                 }
             }
         }
-    }
-
-    // Initialize ServerCommandManager and ClipboardManager after everything is configured
-    if (m_ServerCommandManager && m_QuickMenuManager && m_ClipboardManager) {
-        // Set up the ServerCommandManager with the computer and HTTP client
-        NvHTTP* httpClient = new NvHTTP(m_Computer);
-        m_ServerCommandManager->setConnection(m_Computer, httpClient);
-        
-        // Set up the ClipboardManager with the same HTTP client
-        m_ClipboardManager->setConnection(m_Computer, httpClient);
-        
-        // Connect the ServerCommandManager to the QuickMenuManager
-        m_QuickMenuManager->setServerCommandManager(m_ServerCommandManager);
-        
-        // Connect the ClipboardManager to the QuickMenuManager
-        m_QuickMenuManager->setClipboardManager(m_ClipboardManager);
-        
-        // Connect signals for permission updates
-        connect(m_ServerCommandManager, &ServerCommandManager::permissionChanged,
-                m_QuickMenuManager, &QuickMenuManager::serverCommandsChanged);
-        
-        SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION,
-                    "ServerCommandManager and ClipboardManager initialized and connected to QuickMenuManager");
-    } else {
-        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-                    "Failed to initialize ServerCommandManager, ClipboardManager or QuickMenuManager is null");
     }
 
     return true;
@@ -2167,6 +2175,8 @@ void Session::execInternal()
     // Toggle the stats overlay if requested by the user
     m_OverlayManager.setOverlayState(Overlay::OverlayDebug, m_Preferences->showPerformanceOverlay);
 
+    attachStreamFeatures();
+
     // Hijack this thread to be the SDL main thread. We have to do this
     // because we want to suspend all Qt processing until the stream is over.
     SDL_Event event;
@@ -2265,6 +2275,9 @@ void Session::execInternal()
             case SDL_WINDOWEVENT_FOCUS_GAINED:
                 if (m_Preferences->muteOnFocusLoss) {
                     m_AudioMuted = false;
+                }
+                if (m_ClipboardManager) {
+                    m_ClipboardManager->onFocusGained();
                 }
                 break;
             case SDL_WINDOWEVENT_LEAVE:
@@ -2512,6 +2525,8 @@ void Session::execInternal()
     }
 
 DispatchDeferredCleanup:
+    detachStreamFeatures();
+
     // Uncapture the mouse and hide the window immediately,
     // so we can return to the Qt GUI ASAP.
     m_InputHandler->setCaptureActive(false);

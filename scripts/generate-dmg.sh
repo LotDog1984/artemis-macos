@@ -42,7 +42,7 @@ mkdir $INSTALLER_FOLDER
 
 echo Configuring the project
 pushd $BUILD_FOLDER
-qmake $SOURCE_ROOT/artemis.pro QMAKE_APPLE_DEVICE_ARCHS="x86_64 arm64" || fail "Qmake failed!"
+qmake $SOURCE_ROOT/artemis.pro QMAKE_APPLE_DEVICE_ARCHS="${DEVICE_ARCHS:-x86_64 arm64}" || fail "Qmake failed!"
 popd
 
 echo Compiling Selene in $BUILD_CONFIG configuration

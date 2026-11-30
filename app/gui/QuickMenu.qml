@@ -207,7 +207,9 @@ Rectangle {
             console.log("Server commands model updated with", serverCommandsModel.count, "commands");
         }
         function onCommandExecuted(commandId, success, result) {
-            showActionFeedback(success ? "Command '" + commandId + "' executed successfully" : "Command '" + commandId + "' failed: " + result);
+            toastMessage = commandId + ": " + result
+            showToast = true
+            toastTimer.restart()
         }
     }
     
@@ -251,16 +253,10 @@ Rectangle {
             description: qsTr("Show/hide performance statistics")
         }
         ListElement {
-            text: qsTr("Toggle Mouse Capture")
+            text: qsTr("Toggle Mouse Mode")
             icon: "🖱"
             action: "toggle_mouse"
-            description: qsTr("Toggle mouse capture mode")
-        }
-        ListElement {
-            text: qsTr("Toggle Keyboard Capture")
-            icon: "⌨"
-            action: "toggle_keyboard"
-            description: qsTr("Toggle keyboard capture mode")
+            description: qsTr("Switch between game and desktop mouse modes")
         }
         ListElement {
             text: qsTr("Toggle Fullscreen")
@@ -335,15 +331,6 @@ Rectangle {
             case "quit":
                 message = "Quitting session..."
                 break
-            case "server_restart":
-                message = ServerCommandManager.hasServerCommands ? "Restarting server..." : "Server commands not available"
-                break
-            case "server_shutdown":
-                message = ServerCommandManager.hasServerCommands ? "Shutting down server..." : "Server commands not available"
-                break
-            case "server_suspend":
-                message = ServerCommandManager.hasServerCommands ? "Suspending server..." : "Server commands not available"
-                break
             case "clipboard_upload":
                 message = "Uploading clipboard to server..."
                 break
@@ -354,10 +341,7 @@ Rectangle {
                 message = "Toggling performance stats..."
                 break
             case "toggle_mouse":
-                message = "Toggling mouse capture..."
-                break
-            case "toggle_keyboard":
-                message = "Toggling keyboard capture..."
+                message = "Toggling mouse mode..."
                 break
             case "toggle_fullscreen":
                 message = "Toggling fullscreen..."

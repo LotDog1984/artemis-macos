@@ -215,7 +215,6 @@ class ComputerManager : public QObject
     friend class DeferredHostDeletionTask;
     friend class PendingAddTask;
     friend class PendingPairingTask;
-    friend class PendingOTPPairingTask;
     friend class DelayedFlushThread;
 
 public:

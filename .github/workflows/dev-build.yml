@@ -17,15 +17,7 @@ name: Development Build
 # while still preventing redundant builds when no meaningful code changes exist.
 
 on:
-  push:
-    branches: 
-      - develop
-      - dev
-      - main
-      - master
-      - 'feature/**'
-      - 'feat/**'
-      - 'fix/**'
+  # Manual only: macos-intel.yml handles pushes. This builds every platform.
   workflow_dispatch:  # Allow manual triggering
 
 env:

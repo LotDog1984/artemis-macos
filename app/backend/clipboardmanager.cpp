@@ -223,6 +223,14 @@ void ClipboardManager::onFocusLost()
     }
 }
 
+void ClipboardManager::onFocusGained()
+{
+    if (m_smartSyncEnabled) {
+        qDebug() << "ClipboardManager: Focus gained, uploading clipboard";
+        sendClipboard(false);
+    }
+}
+
 void ClipboardManager::setMaxClipboardSize(int maxSize)
 {
     m_maxClipboardSize = maxSize;
@@ -348,19 +356,14 @@ void ClipboardManager::setClipboardContent(const QString &content)
 
 bool ClipboardManager::isOwnClipboardChange(const QString &content)
 {
-    QString hash = generateContentHash(content);
-    return m_ownContentHashes.contains(hash) || content == m_lastReceivedContent;
+    // Only the most recently synced text counts. Copying older text again
+    // is a real change which must be synced.
+    return m_ownContentHashes.contains(generateContentHash(content));
 }
 
 void ClipboardManager::markAsOwnContent(const QString &content)
 {
-    QString hash = generateContentHash(content);
-    m_ownContentHashes.append(hash);
-    
-    // Keep only last 10 hashes to prevent memory growth
-    if (m_ownContentHashes.size() > 10) {
-        m_ownContentHashes.removeFirst();
-    }
+    m_ownContentHashes = QStringList{generateContentHash(content)};
 }
 
 QString ClipboardManager::generateContentHash(const QString &content)

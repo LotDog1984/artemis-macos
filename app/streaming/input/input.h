@@ -138,6 +138,8 @@ public:
 
     void notifyFocusLost();
 
+    void toggleMouseMode() { performSpecialKeyCombo(KeyComboToggleMouseMode); }
+
     bool isCaptureActive();
 
     bool isSystemKeyCaptureActive();

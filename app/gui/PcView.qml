@@ -537,7 +537,7 @@ CenteredGridView {
         }
         
         onAccepted: {
-            if (pinField.text.length === 4) {
+            if (pinField.text.length === 4 && passphraseField.text.length >= 4) {
                 // Start OTP pairing
                 computerModel.pairComputerWithOTP(computerIndex, pinField.text, passphraseField.text)
                 
@@ -545,7 +545,7 @@ CenteredGridView {
                 otpProgressDialog.open()
             } else {
                 // Show error for invalid PIN
-                errorDialog.text = qsTr("PIN must be exactly 4 digits")
+                errorDialog.text = qsTr("Enter a 4-digit PIN and a passphrase of at least 4 characters")
                 errorDialog.helpText = ""
                 errorDialog.open()
             }
@@ -595,13 +595,13 @@ CenteredGridView {
                 Layout.fillWidth: true
                 
                 Label {
-                    text: qsTr("Passphrase (optional):")
+                    text: qsTr("Passphrase:")
                     font.bold: true
                 }
                 
                 TextField {
                     id: passphraseField
-                    placeholderText: qsTr("Enter passphrase (leave blank for default)")
+                    placeholderText: qsTr("The passphrase you set on the host")
                     Layout.fillWidth: true
                     
                     Keys.onReturnPressed: {

@@ -77,6 +77,7 @@ public:
     Q_INVOKABLE void onStreamStarted();
     Q_INVOKABLE void onStreamResumed();
     Q_INVOKABLE void onFocusLost();
+    Q_INVOKABLE void onFocusGained();
 
     // Settings (matches Android preferences)
     Q_INVOKABLE void setMaxClipboardSize(int maxSize);

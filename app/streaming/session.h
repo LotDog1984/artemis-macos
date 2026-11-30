@@ -105,6 +105,7 @@ class Session : public QObject
     friend class DeferredSessionCleanupTask;
     friend class AsyncConnectionStartThread;
     friend class ExecThread;
+    friend class QuickMenuManager;
 
 public:
     explicit Session(NvComputer* computer, NvApp& app, StreamingPreferences *preferences = nullptr);
@@ -120,10 +121,8 @@ public:
             delete m_ServerCommandManager;
             m_ServerCommandManager = nullptr;
         }
-        if (m_ClipboardManager) {
-            delete m_ClipboardManager;
-            m_ClipboardManager = nullptr;
-        }
+        // m_ClipboardManager is a singleton shared with the settings UI,
+        // so it must not be deleted here.
     };
 
     Q_INVOKABLE void exec(QWindow* qtWindow);
@@ -196,6 +195,8 @@ private:
     void toggleFullscreen();
 
     void toggleQuickMenu();
+
+    void toggleMouseMode();
 
     void notifyMouseEmulationMode(bool enabled);
 
@@ -314,6 +315,10 @@ private:
     QuickMenuManager* m_QuickMenuManager;
     ServerCommandManager* m_ServerCommandManager;
     ClipboardManager* m_ClipboardManager;
+    NvHTTP* m_ClipboardHttp = nullptr;
+
+    void attachStreamFeatures();
+    void detachStreamFeatures();
 
     static CONNECTION_LISTENER_CALLBACKS k_ConnCallbacks;
     static Session* s_ActiveSession;

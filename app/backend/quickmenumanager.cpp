@@ -3,22 +3,6 @@
 #include "clipboardmanager.h"
 #include "../streaming/session.h"
 
-// Forward declaration of KeyCombo enum values
-enum KeyCombo {
-    KeyComboQuit,
-    KeyComboUngrabInput,
-    KeyComboToggleFullScreen,
-    KeyComboToggleStatsOverlay,
-    KeyComboToggleMouseMode,
-    KeyComboToggleCursorHide,
-    KeyComboToggleMinimize,
-    KeyComboPasteText,
-    KeyComboTogglePointerRegionLock,
-    KeyComboQuitAndExit,
-    KeyComboToggleQuickMenu,
-    KeyComboMax
-};
-
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QGuiApplication>
@@ -62,16 +46,7 @@ QuickMenuManager::~QuickMenuManager()
 
 bool QuickMenuManager::hasServerCommands() const
 {
-    if (!m_serverCommandManager) {
-        return false;
-    }
-    
-    // Use thread-safe property access when called from QML
-    bool hasPermission = false;
-    QMetaObject::invokeMethod(m_serverCommandManager, "hasPermission", 
-                              Qt::DirectConnection,  // Use DirectConnection if we're on the same thread
-                              Q_RETURN_ARG(bool, hasPermission));
-    return hasPermission;
+    return m_serverCommandManager && m_serverCommandManager->hasPermission();
 }
 
 bool QuickMenuManager::isFullscreen() const
@@ -139,12 +114,6 @@ void QuickMenuManager::executeAction(const QString &action)
     } else if (action == "server_commands") {
         // This is now handled in QML for navigation
         qDebug() << "Server commands navigation (handled in QML)";
-    } else if (action == "server_restart") {
-        executeServerCommand("restart");
-    } else if (action == "server_shutdown") {
-        executeServerCommand("shutdown");
-    } else if (action == "server_suspend") {
-        executeServerCommand("suspend");
     } else if (action == "clipboard_upload") {
         uploadClipboard();
     } else if (action == "clipboard_fetch") {
@@ -153,8 +122,6 @@ void QuickMenuManager::executeAction(const QString &action)
         toggleStats();
     } else if (action == "toggle_mouse") {
         toggleMouseCapture();
-    } else if (action == "toggle_keyboard") {
-        toggleKeyboardCapture();
     } else if (action == "toggle_fullscreen") {
         toggleFullscreen();
     }
@@ -208,58 +175,6 @@ void QuickMenuManager::quit()
     SDL_PushEvent(&quitEvent);
 }
 
-void QuickMenuManager::executeServerCommand(const QString &command)
-{
-    qDebug() << "QuickMenuManager: Server command requested:" << command;
-    emit serverCommandsRequested();
-    
-    // Map our simplified command names to the actual ServerCommandManager command IDs
-    QString commandId;
-    if (command == "restart") {
-        commandId = "restart_server";
-    } else if (command == "shutdown") {
-        commandId = "shutdown_server";
-    } else if (command == "suspend") {
-        commandId = "suspend_computer";
-    } else {
-        qDebug() << "QuickMenuManager: Unknown server command:" << command;
-        return;
-    }
-    
-    // Use QMetaObject::invokeMethod to safely execute the server command from any thread
-    // This ensures thread safety when accessing ServerCommandManager from QML
-    if (m_serverCommandManager) {
-        // First check if the server command manager has permission (thread-safe property access)
-        bool hasPermission = false;
-        QMetaObject::invokeMethod(m_serverCommandManager, "hasPermission", 
-                                  Qt::BlockingQueuedConnection,
-                                  Q_RETURN_ARG(bool, hasPermission));
-                                  
-        if (hasPermission) {
-            qDebug() << "QuickMenuManager: Executing server command:" << commandId;
-            // Execute the command using thread-safe invocation
-            QMetaObject::invokeMethod(m_serverCommandManager, "executeCommand", 
-                                      Qt::QueuedConnection,
-                                      Q_ARG(QString, commandId));
-        } else {
-            qDebug() << "QuickMenuManager: Server commands not available or no permission";
-            
-            // Show error message briefly
-            if (Session::get()) {
-                auto& overlayManager = Session::get()->getOverlayManager();
-                overlayManager.setOverlayState(Overlay::OverlayServerCommands, true);
-                overlayManager.updateOverlayText(Overlay::OverlayServerCommands, "Server commands not available");
-                
-                QTimer::singleShot(2000, [&overlayManager]() {
-                    overlayManager.setOverlayState(Overlay::OverlayServerCommands, false);
-                });
-            }
-        }
-    } else {
-        qDebug() << "QuickMenuManager: No ServerCommandManager available";
-    }
-}
-
 void QuickMenuManager::uploadClipboard()
 {
     qDebug() << "QuickMenuManager: Clipboard upload requested";
@@ -298,29 +213,22 @@ void QuickMenuManager::toggleStats()
 
 void QuickMenuManager::toggleMouseCapture()
 {
-    qDebug() << "QuickMenuManager: Mouse capture toggle requested";
+    qDebug() << "QuickMenuManager: Mouse mode toggle requested";
     emit mouseCaptureToggleRequested();
-    
-    // Send the mouse capture toggle key combo
-    sendKeyCombo(KeyComboToggleMouseMode);
-}
 
-void QuickMenuManager::toggleKeyboardCapture()
-{
-    qDebug() << "QuickMenuManager: Keyboard capture toggle requested";
-    emit keyboardCaptureToggleRequested();
-    
-    // For keyboard capture, we'll simulate the capture toggle
-    // This would need to be implemented in the input handler
+    if (Session::get()) {
+        Session::get()->toggleMouseMode();
+    }
 }
 
 void QuickMenuManager::toggleFullscreen()
 {
     qDebug() << "QuickMenuManager: Fullscreen toggle requested";
     emit fullscreenToggleRequested();
-    
-    // Send the fullscreen toggle key combo
-    sendKeyCombo(KeyComboToggleFullScreen);
+
+    if (Session::get()) {
+        Session::get()->toggleFullscreen();
+    }
 }
 
 void QuickMenuManager::setServerCommandManager(ServerCommandManager *manager)
@@ -456,15 +364,4 @@ void QuickMenuManager::updateQuickView()
     // Don't update geometry - we want to keep the centered position
     // This function used to override our centered positioning
     qDebug() << "updateQuickView() called but not changing geometry to preserve centering";
-}
-
-void QuickMenuManager::sendKeyCombo(int keyCombo)
-{
-    // This function would need to integrate with the input system
-    // to send the appropriate key combinations
-    // For now, we'll just emit the signals and let the Session handle it
-    
-    // This is a placeholder - in a real implementation, you'd need to 
-    // trigger the key combo through the input system
-    qDebug() << "QuickMenuManager: Sending key combo:" << keyCombo;
 }

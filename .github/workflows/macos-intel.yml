@@ -1,0 +1,49 @@
+name: macOS Intel Build
+
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+env:
+  QT_VERSION: '6.8.3'
+
+jobs:
+  build:
+    name: Intel DMG
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'
+
+      - name: Setup Qt
+        uses: jurplel/install-qt-action@v3
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: 'mac'
+          target: 'desktop'
+          modules: 'qtmultimedia'
+
+      - name: Strip removed AGL framework from Qt
+        run: bash scripts/macos-strip-agl.sh "$Qt6_DIR"
+
+      # FFmpeg, SDL and the other libraries come from the "libs" submodule
+      - name: Install DMG tool
+        run: brew install create-dmg
+
+      - name: Build and package
+        run: |
+          export PATH="$Qt6_DIR/bin:$PATH"
+          DEVICE_ARCHS=x86_64 bash scripts/generate-dmg.sh Release "$(cat app/version.txt)"
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: selene-macos-intel
+          path: build/installer-Release/*.dmg
+          if-no-files-found: error
+          retention-days: 30

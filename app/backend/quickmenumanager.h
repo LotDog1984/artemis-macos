@@ -53,13 +53,11 @@ public:
     Q_INVOKABLE void executeAction(const QString &action);
     Q_INVOKABLE void disconnect();
     Q_INVOKABLE void quit();
-    Q_INVOKABLE void executeServerCommand(const QString &command);
     Q_INVOKABLE void showToast(const QString &message);
     Q_INVOKABLE void uploadClipboard();
     Q_INVOKABLE void fetchClipboard();
     Q_INVOKABLE void toggleStats();
     Q_INVOKABLE void toggleMouseCapture();
-    Q_INVOKABLE void toggleKeyboardCapture();
     Q_INVOKABLE void toggleFullscreen();
 
     // Integration with other managers
@@ -83,12 +81,10 @@ signals:
     // Action signals
     void disconnectRequested();
     void quitRequested();
-    void serverCommandsRequested();
     void clipboardUploadRequested();
     void clipboardFetchRequested();
     void statsToggleRequested();
     void mouseCaptureToggleRequested();
-    void keyboardCaptureToggleRequested();
     void fullscreenToggleRequested();
 
 private slots:
@@ -101,7 +97,6 @@ private slots:
 private:
     void createQuickView();
     void updateQuickView();
-    void sendKeyCombo(int keyCombo);
 
     bool m_isVisible;
     QWindow *m_window;
