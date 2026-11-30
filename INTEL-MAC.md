@@ -4,7 +4,7 @@ This copy is based on [Selene](https://github.com/unjordi/Selene) (a fork of
 Artemis Qt, itself a fork of Moonlight Qt), GPL-3.0. The app is still named
 Selene.
 
-**Status: these changes have not been compiled or run.**
+**Status: the app builds. Work through the test checklist below on a Mac.**
 
 ## Changes
 
@@ -20,12 +20,12 @@ Selene.
 
 ## Build the DMG on GitHub
 
-Every push to `develop` starts a build.
+A push to `develop` starts a build. You can also start **macOS Intel Build**
+from the [Actions tab](https://github.com/LotDog1984/artemis-macos/actions) with
+**Run workflow**.
 
-1. Open the [Actions tab](https://github.com/LotDog1984/artemis-macos/actions)
-   and wait for **macOS Intel Build**.
-2. Open the finished run, download the `selene-macos-intel` artifact and unzip
-   it to get the DMG.
+Each successful build of `develop` adds a pre-release with the DMG to the
+[Releases page](https://github.com/LotDog1984/artemis-macos/releases).
 
 ## Install on the Mac
 

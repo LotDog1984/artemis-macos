@@ -6,6 +6,10 @@ on:
       - develop
   workflow_dispatch:
 
+# Needed to create releases
+permissions:
+  contents: write
+
 env:
   QT_VERSION: '6.8.3'
 
@@ -47,3 +51,23 @@ jobs:
           path: build/installer-Release/*.dmg
           if-no-files-found: error
           retention-days: 30
+
+      # Marked as a pre-release: a successful build says nothing about whether
+      # the app works
+      - name: Publish release
+        if: github.ref == 'refs/heads/develop'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(cat app/version.txt)"
+          TAG="v${VERSION}-intel.${{ github.run_number }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Re-running a build replaces its DMG
+            gh release upload "$TAG" build/installer-Release/*.dmg --clobber
+          else
+            gh release create "$TAG" build/installer-Release/*.dmg \
+              --target "$GITHUB_SHA" \
+              --prerelease \
+              --title "Selene ${VERSION} for Intel Mac (build ${{ github.run_number }})" \
+              --notes "Automated Intel Mac build of commit ${GITHUB_SHA}. The app is not signed. After dragging it to Applications, run: \`xattr -cr /Applications/Selene.app\`"
+          fi
